@@ -1,0 +1,1611 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Context-Aware Payment Gateway - System Design</title>
+    <style>
+      /* --- Global Resets and Typography --- */
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+        background-color: #f4f7f6;
+        color: #333;
+        line-height: 1.7;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 20px auto;
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.07);
+        overflow: hidden;
+      }
+
+      h1 {
+        text-align: center;
+        padding: 40px 20px 20px 20px;
+        color: #2c3e50;
+        font-weight: 700;
+      }
+
+      h2 {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #0056b3; /* Primary accent color */
+        margin-top: 20px;
+        margin-bottom: 25px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e9ecef;
+      }
+
+      h3 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-top: 30px;
+        margin-bottom: 20px;
+      }
+
+      h4 {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #34495e;
+        margin-top: 25px;
+        margin-bottom: 15px;
+      }
+
+      p {
+        margin-bottom: 1.5em;
+      }
+
+      ul,
+      ol {
+        margin-bottom: 1.5em;
+        padding-left: 25px;
+      }
+
+      li {
+        margin-bottom: 0.75em;
+      }
+
+      li > ul {
+        margin-top: 0.75em;
+        margin-bottom: 0.75em;
+      }
+
+      strong {
+        color: #111;
+      }
+
+      code {
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo,
+          Courier, monospace;
+        background-color: #eef1f4;
+        padding: 3px 6px;
+        border-radius: 4px;
+        font-size: 0.9em;
+      }
+
+      pre {
+        background-color: #2d2d2d;
+        color: #f1f1f1;
+        padding: 20px;
+        border-radius: 8px;
+        overflow-x: auto;
+        margin-bottom: 1.5em;
+        font-size: 0.9rem;
+      }
+
+      pre code {
+        background-color: transparent;
+        padding: 0;
+        color: inherit;
+      }
+
+      /* --- Table Styling --- */
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 2em;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+      }
+
+      th,
+      td {
+        border: 1px solid #dee2e6;
+        padding: 14px;
+        text-align: left;
+        vertical-align: top;
+      }
+
+      th {
+        background-color: #f9f9f9;
+        font-weight: 700;
+        color: #333;
+      }
+
+      tbody tr:nth-child(even) {
+        background-color: #fdfdfd;
+      }
+
+      /* --- Special Notes --- */
+      .note {
+        background-color: #fff9e6;
+        border-left: 5px solid #ffc107;
+        padding: 20px;
+        margin: 20px 0;
+        border-radius: 0 4px 4px 0;
+        font-style: italic;
+        color: #594800;
+      }
+
+      /* --- Tab System --- */
+
+      /* Hide radio buttons */
+      .container > input[type="radio"] {
+        display: none;
+      }
+
+      /* Style the tab bar */
+      .tab-bar {
+        display: flex;
+        background-color: #e9ecef;
+        border-bottom: 2px solid #ced4da;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .tab-bar label {
+        padding: 18px 25px;
+        cursor: pointer;
+        font-weight: 600;
+        color: #555;
+        border-bottom: 4px solid transparent;
+        transition: all 0.2s ease-in-out;
+        white-space: nowrap;
+      }
+
+      .tab-bar label:hover {
+        background-color: #dcdfe3;
+      }
+
+      /* Style the content pages */
+      .pages {
+        padding: 30px 40px 40px 40px;
+      }
+
+      .page {
+        display: none; /* Hide all pages by default */
+      }
+
+      /* --- Tab "checked" logic --- */
+
+      /* Show active page */
+      #tab-req:checked ~ .pages #page-req,
+      #tab-arch:checked ~ .pages #page-arch,
+      #tab-design:checked ~ .pages #page-design,
+      #tab-scale:checked ~ .pages #page-scale,
+      #tab-api:checked ~ .pages #page-api,
+      #tab-con:checked ~ .pages #page-con {
+        display: block;
+      }
+
+      /* Style active tab label */
+      #tab-req:checked ~ .tab-bar label[for="tab-req"],
+      #tab-arch:checked ~ .tab-Mbar label[for="tab-arch"],
+      #tab-design:checked ~ .tab-bar label[for="tab-design"],
+      #tab-scale:checked ~ .tab-bar label[for="tab-scale"],
+      #tab-api:checked ~ .tab-bar label[for="tab-api"],
+      #tab-con:checked ~ .tab-bar label[for="tab-con"] {
+        color: #007bff;
+        border-bottom-color: #007bff;
+        background-color: #fff;
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        body {
+          padding: 0;
+        }
+        .container {
+          margin: 0;
+          border-radius: 0;
+          box-shadow: none;
+        }
+        h1 {
+          padding: 20px;
+        }
+        .tab-bar {
+          flex-wrap: nowrap;
+        }
+        .tab-bar label {
+          padding: 15px 18px;
+        }
+        .pages {
+          padding: 20px;
+        }
+        h2 {
+          font-size: 1.6rem;
+        }
+        h3 {
+          font-size: 1.3rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Context-Aware Payment Gateway: System Design</h1>
+
+      <input type="radio" id="tab-req" name="tabs" checked />
+      <input type="radio" id="tab-arch" name="tabs" />
+      <input type="radio" id="tab-design" name="tabs" />
+      <input type="radio" id="tab-scale" name="tabs" />
+      <input type="radio" id="tab-api" name="tabs" />
+      <input type="radio" id="tab-con" name="tabs" />
+
+      <nav class="tab-bar">
+        <label for="tab-req">Requirements</label>
+        <label for="tab-arch">Architecture</label>
+        <label for="tab-design">Detailed Design</label>
+        <label for="tab-scale">Scalability</label>
+        <label for="tab-api">API</label>
+        <label for="tab-con">Conclusion</label>
+      </nav>
+
+      <div class="pages">
+        <section class="page" id="page-req">
+          <h2>System Requirements and Operational Context</h2>
+          <p>
+            This section establishes the foundational engineering requirements
+            for the Context-Aware Payment Gateway. It translates the project's
+            conceptual goals into a set of precise functional specifications and
+            quantifiable non-functional requirements. These criteria serve as
+            the definitive measure of success for the system's architecture and
+            implementation, ensuring that all subsequent design decisions are
+            directly traceable to a specific, measurable objective.
+          </p>
+
+          <h3>Functional Specification</h3>
+          <p>
+            The functional specification defines the core capabilities and
+            behaviors the system must exhibit. It codifies the transaction
+            lifecycle and the novel context-aware risk assessment features that
+            differentiate this gateway from traditional payment processing
+            systems.
+          </p>
+
+          <h4>Core Payment Processing</h4>
+          <p>
+            The system must provide end-to-end management of the standard
+            financial transaction lifecycle, ensuring atomicity and correctness
+            at each stage. This includes support for the following fundamental
+            operations:
+          </p>
+          <ul>
+            <li>
+              <strong>Authorization:</strong> Upon receiving a payment request,
+              the system must securely transmit the tokenized payment details to
+              the relevant card network (e.g., Visa, Mastercard) and issuing
+              bank to verify the card's validity and place a hold on the
+              specified funds. This is a real-time, synchronous operation that
+              confirms the cardholder has sufficient funds or credit.
+            </li>
+            <li>
+              <strong>Capture:</strong> Following a successful authorization,
+              the system must support the capture of funds. This action
+              finalizes the charge and initiates the formal process of
+              transferring money from the cardholder's account. This can occur
+              immediately after authorization or be delayed, depending on the
+              merchant's business model (e.g., shipping goods before charging).
+            </li>
+            <li>
+              <strong>Settlement:</strong> The system must facilitate the
+              settlement process, which typically involves the batch aggregation
+              of all captured transactions over a period (e.g., a day) and their
+              submission to the acquiring bank. The acquiring bank then
+              coordinates with the card networks and issuing banks to move the
+              funds into the merchant's account. This process usually takes 1-3
+              business days.
+            </li>
+            <li>
+              <strong>Refunds and Voids:</strong> The system must support
+              post-authorization financial adjustments. A void cancels an
+              authorization that has not yet been captured. A refund reverses a
+              captured transaction, returning funds to the cardholder. These
+              operations are critical for customer service and dispute
+              resolution.
+            </li>
+          </ul>
+
+          <h4>Context-Aware Risk Assessment</h4>
+          <p>
+            This capability represents the core innovation of the proposed
+            system, moving beyond static, rule-based validation to a dynamic,
+            intelligence-driven approach. For every transaction request, the
+            system must perform the following functions in real-time:
+          </p>
+          <ul>
+            <li>
+              <strong>Ingest Contextual Signals:</strong> The system must be
+              architected to collect and process a diverse set of real-time data
+              points associated with the transaction. These signals provide the
+              "context" for the risk assessment and include, but are not limited
+              to, the following categories:
+              <ul>
+                <li>
+                  <strong>Device Context:</strong> Device type, operating
+                  system, and a unique, stable device fingerprint generated from
+                  browser attributes.
+                </li>
+                <li>
+                  <strong>Network Context:</strong> The user's IP address, which
+                  is then enriched to provide IP geolocation (country, city,
+                  region), ISP information, and threat intelligence (e.g.,
+                  detection of proxies, VPNs, or Tor exit nodes).
+                </li>
+                <li>
+                  <strong>Behavioral Context:</strong> Historical data
+                  associated with the user or device, such as past transaction
+                  frequency, average transaction value, time since last
+                  transaction, and velocity checks (e.g., number of transactions
+                  in the last hour).
+                </li>
+                <li>
+                  <strong>Transactional Context:</strong> Merchant Category Code
+                  (MCC), which classifies the type of business, and time-of-day
+                  or day-of-week patterns associated with the transaction.
+                </li>
+              </ul>
+            </li>
+            <li>
+              <strong>Generate a Real-Time Risk Score:</strong> Using the
+              ingested contextual signals as features, the system must apply a
+              sophisticated risk model to calculate a probabilistic score. This
+              score, typically a value between 0 and 1, represents the
+              likelihood that the transaction is fraudulent.
+            </li>
+            <li>
+              <strong>Dynamically Adapt Authentication:</strong> The system must
+              use the real-time risk score to dynamically select the appropriate
+              level of authentication required from the user, thereby balancing
+              security with user experience. This adaptive workflow is a key
+              differentiator:
+              <ul>
+                <li>
+                  <strong>Low-Risk Scenarios:</strong> A low risk score (e.g.,
+                  for a small, recurring subscription payment from a known,
+                  trusted device) will result in a frictionless, auto-approval
+                  of the transaction with minimal checks.
+                </li>
+                <li>
+                  <strong>Medium-Risk Scenarios:</strong> A moderate risk score
+                  (e.g., for a typical e-commerce purchase from a new device)
+                  will trigger a standard authentication challenge, such as 3D
+                  Secure (e.g., Verified by Visa, Mastercard SecureCode).
+                </li>
+                <li>
+                  <strong>High-Risk Scenarios:</strong> A high risk score (e.g.,
+                  for a large, one-time purchase from an unusual geographic
+                  location late at night) will trigger a "step-up"
+                  authentication challenge. This could involve requiring the
+                  user to complete a Two-Factor Authentication (2FA) process via
+                  SMS or an authenticator app, or potentially a request for
+                  biometric confirmation if supported by the client application.
+                </li>
+              </ul>
+            </li>
+          </ul>
+
+          <h3>
+            Non-Functional Requirements (NFRs) & Service Level Objectives (SLOs)
+          </h3>
+          <p>
+            Non-functional requirements define the operational standards and
+            quality attributes of the system. In the domain of payment
+            processing, these are not secondary considerations; they are primary
+            architectural drivers that dictate choices related to technology,
+            infrastructure, and design patterns.
+          </p>
+          <ul>
+            <li>
+              <strong>Latency:</strong> The end-to-end processing time for a
+              transaction is a critical factor in user experience and merchant
+              conversion rates. Excessive delays can lead to cart abandonment.
+              The latency SLO covers the entire synchronous path from the moment
+              the API request is received to when a response is sent back to the
+              client. <br /><strong>SLO:</strong> The 99th percentile (p99)
+              latency for the payment authorization API call must be less than
+              200 milliseconds (ms). This is an aggressive but necessary target
+              that ensures even under heavy load, 99 out of 100 transactions
+              complete in under a fifth of a second.
+            </li>
+            <li>
+              <strong>Availability:</strong> A payment gateway is
+              mission-critical infrastructure for any online business. Downtime
+              directly translates to lost revenue and reputational damage. The
+              system must be architected for extreme fault tolerance.
+              <br /><strong>SLO:</strong> The system must achieve 99.999% ("five
+              nines") uptime. This availability target corresponds to a maximum
+              of approximately 5.26 minutes of unscheduled downtime per year and
+              necessitates a highly redundant, multi-region, and self-healing
+              architecture.
+            </li>
+            <li>
+              <strong>Scalability & Throughput:</strong> The system must be
+              capable of handling significant and often unpredictable
+              fluctuations in transaction volume, particularly during peak
+              commercial periods like Black Friday or other major sales events.
+              The architecture must scale elastically to meet demand without
+              performance degradation. <br /><strong>SLO:</strong> The system
+              must be designed to handle a baseline throughput of 1,000
+              transactions per second (TPS). Furthermore, it must possess the
+              elastic capability to scale automatically to handle peak loads of
+              up to 10,000 TPS.
+            </li>
+            <li>
+              <strong>Consistency:</strong> In a financial system, the integrity
+              of the data is paramount. There is zero tolerance for data loss or
+              corruption. Unlike many web-scale systems that can leverage
+              eventual consistency models, a payment ledger must be strictly
+              consistent at all times. <br /><strong>Requirement:</strong> All
+              financial record-keeping operations, particularly those involving
+              the ledger, must be ACID-compliant (Atomicity, Consistency,
+              Isolation, Durability). This guarantees that every transaction is
+              treated as a single, indivisible unit of work that either
+              completes in its entirety or is fully rolled back, leaving the
+              system in a consistent state.
+            </li>
+            <li>
+              <strong>Security & Compliance:</strong> The system will handle
+              highly sensitive payment card information and is therefore subject
+              to stringent regulatory and industry standards. Security must be a
+              foundational principle of the architecture, not an afterthought.
+              <br /><strong>Requirement:</strong> The system must be designed,
+              built, and operated in full compliance with the Payment Card
+              Industry Data Security Standard (PCI DSS) v4.0. This standard
+              imposes rigorous requirements on network security, data
+              encryption, access control, logging, monitoring, and security
+              testing.
+            </li>
+          </ul>
+          <p>
+            The following table provides a consolidated summary of these
+            critical system requirements, serving as a concise "architectural
+            contract" that will guide all subsequent design decisions.
+          </p>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Requirement Category</th>
+                <th>Requirement</th>
+                <th>Specification / Service Level Objective (SLO)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Functional</strong></td>
+                <td>Core Payment Processing</td>
+                <td>
+                  Support for Authorization, Capture, Settlement, Refund, and
+                  Void operations.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Functional</strong></td>
+                <td>Contextual Signal Ingestion</td>
+                <td>
+                  Real-time collection of device, network, behavioral, and
+                  transactional data.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Functional</strong></td>
+                <td>Real-Time Risk Scoring</td>
+                <td>
+                  Generation of a probabilistic fraud score for every
+                  transaction.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Functional</strong></td>
+                <td>Dynamic Authentication</td>
+                <td>
+                  Adaptive selection of authentication workflow (Auto-Approve,
+                  3D Secure, Step-Up) based on risk score.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Non-Functional</strong></td>
+                <td>Latency (p99)</td>
+                <td>
+                  &lt; 200ms for the end-to-end payment authorization API call.
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Non-Functional</strong></td>
+                <td>Availability</td>
+                <td>
+                  99.999% uptime (approx. 5.26 minutes of downtime per year).
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Non-Functional</strong></td>
+                <td>Scalability & Throughput</td>
+                <td>Baseline of 1,000 TPS; elastic scaling to 10,000 TPS.</td>
+              </tr>
+              <tr>
+                <td><strong>Non-Functional</strong></td>
+                <td>Consistency</td>
+                <td>ACID compliance for all financial ledger operations.</td>
+              </tr>
+              <tr>
+                <td><strong>Non-Functional</strong></td>
+                <td>Security & Compliance</td>
+                <td>Full compliance with PCI DSS v4.0.</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="page" id="page-arch">
+          <h2>High-Level System Architecture</h2>
+          <p>
+            This section outlines the overarching architectural blueprint for
+            the Context-Aware Payment Gateway. It defines the core design
+            philosophy, identifies the primary system components and their
+            responsibilities, and illustrates the fundamental patterns of
+            interaction and data flow that govern the system's operation.
+          </p>
+
+          <h3>
+            Architectural Vision: A Composable, Event-Driven Microservices
+            Framework
+          </h3>
+          <p>
+            The system will be architected using a microservices architecture.
+            This approach is the modern standard for building complex, scalable,
+            and resilient financial technology platforms. Each core business
+            capability—such as transaction processing, fraud detection, or
+            ledger management—is encapsulated within a small, independent, and
+            deployable service.
+          </p>
+          <p>
+            This architectural choice is a direct response to the system's
+            requirements. A traditional monolithic architecture would tightly
+            couple the various system functions. For example, the deterministic,
+            high-consistency logic of payment processing would be intertwined
+            with the probabilistic, computationally intensive logic of the fraud
+            detection engine. This tight coupling makes it exceedingly difficult
+            to scale, maintain, and secure these components independently. If
+            the fraud detection module experienced high latency, it would
+            directly impact the core payment flow, violating the strict latency
+            SLO. By decomposing the system into microservices, each service can
+            be developed, deployed, scaled, and secured according to its
+            specific needs.
+          </p>
+          <p>
+            Complementing the microservices pattern, the system will be
+            fundamentally event-driven. While direct, synchronous communication
+            will be used for the time-sensitive payment authorization path, the
+            broader system will leverage an asynchronous, message-based paradigm
+            for inter-service communication. A central event bus, implemented
+            using a technology like Apache Kafka, will serve as the nervous
+            system of the architecture. Services will publish events
+            representing significant state changes (e.g., TransactionReceived,
+            RiskScoreCalculated, AuthorizationSucceeded). Other services can
+            then subscribe to these event streams to perform their functions
+            asynchronously. This event-driven approach decouples services,
+            enhances fault tolerance (a failure in a downstream analytics
+            service does not impact the primary payment flow), and enables the
+            creation of powerful, real-time data pipelines, which are essential
+            for the context-aware fraud detection capability.
+          </p>
+
+          <h3>System Component Diagram</h3>
+          <picture>
+            <source srcset="architecture.svg" type="image/svg+xml">
+            <img src="architecture.png" alt="System Component Diagram" style="width: 100%; max-width: 1000px; display: block; margin: 20px auto; border: 1px solid #dee2e6; border-radius: 8px;">
+          </picture>
+          <p style="text-align: center; color: #666; font-style: italic; margin-top: 10px; margin-bottom: 30px;">
+            Figure 1: High-level UML Component Diagram showing the primary software components (microservices),
+            their exposed interfaces (APIs), and dependencies between them.
+          </p>
+
+          <h3>Core Service Boundaries and Responsibilities</h3>
+          <p>
+            The system is decomposed into a set of fine-grained services, each
+            aligned with a distinct business capability. This design follows the
+            "Decompose by Business Capability" pattern, a core tenet of
+            effective microservice architecture.
+          </p>
+          <ul>
+            <li>
+              <strong>API Gateway:</strong> This service acts as the single,
+              unified entry point for all external client requests, whether from
+              a merchant's web server or a customer's mobile application. Its
+              primary responsibilities include:
+              <ul>
+                <li>
+                  Request Routing: Intelligently routing incoming traffic to the
+                  appropriate downstream microservice.
+                </li>
+                <li>
+                  Authentication & Authorization: Validating the identity of the
+                  caller (e.g., checking API keys or JWTs) and ensuring they
+                  have the necessary permissions.
+                </li>
+                <li>
+                  Cross-Cutting Concerns: Handling rate limiting to prevent
+                  abuse, traffic shaping, and SSL/TLS termination to offload
+                  cryptographic work from the backend services.
+                </li>
+              </ul>
+            </li>
+            <li>
+              <strong>Transaction Orchestration Service:</strong> This is the
+              stateful "brain" of the payment processing flow. It manages the
+              lifecycle of an individual transaction from its initiation to its
+              final resolution. Its responsibilities are:
+              <ul>
+                <li>
+                  State Machine Implementation: It implements the core payment
+                  state machine, transitioning a transaction through states such
+                  as RECEIVED, VALIDATED, RISK_ASSESSED, AUTHORIZED, and
+                  CAPTURED.
+                </li>
+                <li>
+                  Service Coordination: It orchestrates the complex sequence of
+                  calls to other services, including the Contextual Signal
+                  Service, Fraud Detection Service, Payment Network Integration
+                  Service, and Ledger Service.
+                </li>
+                <li>
+                  Idempotency Enforcement: It is responsible for checking for
+                  and handling duplicate transaction requests to prevent
+                  multiple charges for the same purchase.
+                </li>
+              </ul>
+            </li>
+            <li>
+              <strong>Contextual Signal Service:</strong> A specialized service
+              dedicated to the real-time collection and enrichment of the
+              contextual data required by the fraud detection engine. Its
+              responsibilities include:
+              <ul>
+                <li>
+                  Receiving and parsing device fingerprint data collected by the
+                  client-side SDK.
+                </li>
+                <li>
+                  Performing real-time lookups against third-party IP
+                  Geolocation APIs to enrich the transaction with location data
+                  and threat intelligence (e.g., identifying proxies or VPNs).
+                </li>
+                <li>
+                  Querying a low-latency, high-throughput data store (e.g.,
+                  Redis, ScyllaDB) for historical context related to the user,
+                  device, or payment method.
+                </li>
+              </ul>
+            </li>
+            <li>
+              <strong>Real-Time Fraud Detection Service:</strong> This is the
+              intelligent core of the system, responsible for assessing the risk
+              of each transaction. Its responsibilities are:
+              <ul>
+                <li>
+                  Executing a Rules Engine that applies a set of deterministic,
+                  hard-coded rules for blocking known, unambiguous fraud
+                  patterns (e.g., transactions from sanctioned countries, or
+                  transactions exceeding velocity limits).
+                </li>
+                <li>
+                  Serving a Machine Learning Model that takes the rich set of
+                  contextual features and computes a probabilistic fraud score.
+                </li>
+                <li>
+                  Providing a single, unified risk assessment (e.g., a score and
+                  a recommendation like APPROVE, REVIEW, DENY) back to the
+                  Transaction Orchestration Service.
+                </li>
+              </ul>
+            </li>
+            <li>
+              <strong>Payment Network Integration Service:</strong> This service
+              acts as an Anti-Corruption Layer, a design pattern that isolates
+              the core domain logic of the gateway from the complex and varied
+              protocols of external payment networks. Its responsibilities
+              include:
+              <ul>
+                <li>
+                  Translating the system's internal, canonical transaction
+                  format into the specific, often legacy, message formats
+                  required by various payment processors and card schemes (e.g.,
+                  the ISO 8583 standard).
+                </li>
+                <li>
+                  Managing the secure connections, credentials, and
+                  communication protocols for interacting with external partners
+                  like Visa, Mastercard, and acquiring banks.
+                </li>
+              </ul>
+            </li>
+            <li>
+              <strong>Ledger Service:</strong> This is the immutable and
+              auditable system of record for all financial movements within the
+              gateway. Its responsibilities are:
+              <ul>
+                <li>
+                  Implementing a double-entry bookkeeping system, where every
+                  transaction results in at least one debit and one credit
+                  entry, ensuring that the financial system remains balanced and
+                  consistent.
+                </li>
+                <li>
+                  Providing an append-only, tamper-evident log of all financial
+                  transactions, which is critical for auditing and
+                  reconciliation.
+                </li>
+                <li>
+                  Guaranteeing ACID compliance for all database operations to
+                  ensure the absolute integrity of financial records.
+                </li>
+              </ul>
+            </li>
+            <li>
+              <strong>Tokenization Service:</strong> This is a highly
+              specialized and secured service whose sole purpose is to handle
+              raw, sensitive Primary Account Numbers (PANs). Its
+              responsibilities are:
+              <ul>
+                <li>
+                  Receiving sensitive cardholder data directly from the client.
+                </li>
+                <li>
+                  Replacing the PAN with a mathematically irreversible,
+                  non-sensitive token. This token is then used for all
+                  subsequent operations within the gateway's internal systems,
+                  dramatically reducing the scope of PCI DSS compliance.
+                </li>
+                <li>
+                  Storing the mapping between the PAN and its corresponding
+                  token in a dedicated, hardened, and heavily audited
+                  PCI-compliant data vault.
+                </li>
+              </ul>
+            </li>
+          </ul>
+
+          <h3>Data Flow and Technology Stack Overview</h3>
+          <p>
+            The architecture is defined by two primary data flow patterns, each
+            optimized for its specific purpose. The choice of which path to use
+            is a critical design decision that balances the competing needs for
+            low latency and rich data processing.
+          </p>
+          <ul>
+            <li>
+              <strong>Synchronous Flow (The "Hot Path"):</strong> This is the
+              low-latency, real-time path for processing a payment request. It
+              is a series of blocking, synchronous API calls designed for speed
+              and immediate feedback to the user. The flow is: Client -> API
+              Gateway -> Transaction Orchestrator -> Tokenization -> Contextual
+              Signal Service -> Fraud Detection Service -> Payment Network
+              Integration -> Response to Client. This entire sequence must
+              complete within the sub-200ms latency SLO.
+            </li>
+            <li>
+              <strong>Asynchronous Flow (The "Warm Path"):</strong> This is the
+              high-throughput, event-driven path for data processing, analytics,
+              and non-time-critical operations. Events from all services are
+              published to a central Event Bus (Apache Kafka). This decouples
+              producers from consumers and allows for robust, scalable data
+              pipelines. This bus feeds the real-time feature engineering
+              pipeline, logging and monitoring systems, and the data warehouse
+              for business intelligence.
+            </li>
+          </ul>
+          <p>
+            The decision to separate these flows is a cornerstone of the
+            architecture. The synchronous payment path is a mission-critical,
+            deterministic operation that must succeed quickly. The context-aware
+            fraud analysis, while also real-time, is a more complex,
+            probabilistic process involving external API calls and ML model
+            inference, which can introduce latency variability. Tightly coupling
+            these two distinct workloads in a single synchronous chain would
+            mean that a delay in the fraud service (e.g., a slow third-party IP
+            geolocation API) would directly delay the payment, jeopardizing the
+            user experience and violating the latency SLO.
+          </p>
+          <p>
+            Therefore, the architecture decouples these concerns. The
+            Transaction Orchestration Service initiates the fraud check in
+            parallel with other validation steps. It will wait for a response
+            from the Fraud Detection Service up to a strict, predefined timeout
+            (e.g., 100ms). If the fraud service responds within this window, its
+            score is used to make a decision. If the service times out, the
+            orchestrator can fall back to a default policy, such as approving
+            low-value transactions while declining high-value ones, or using a
+            simpler, cached rules-based check. This "parallel fan-out with
+            timeout" pattern architecturally enforces the low-latency SLO for
+            the payment itself, while still leveraging the advanced fraud
+            detection capabilities for the vast majority of transactions, thus
+            achieving the required balance between user experience and security.
+          </p>
+
+          <h4>Technology Stack Summary</h4>
+          <p>
+            The technology stack is selected to meet the demanding
+            non-functional requirements of performance, scalability, and
+            reliability.
+          </p>
+          <ul>
+            <li>
+              <strong>Programming Languages/Frameworks:</strong>
+              <ul>
+                <li>
+                  <strong>Go / Java (Spring Boot):</strong> For
+                  high-performance, concurrent backend services where low
+                  latency is critical (e.g., API Gateway, Transaction
+                  Orchestrator).
+                </li>
+                <li>
+                  <strong>Python:</strong> The language of choice for the
+                  machine learning ecosystem, used for model training (with
+                  libraries like Scikit-learn, XGBoost) and serving (with
+                  frameworks like FastAPI).
+                </li>
+              </ul>
+            </li>
+            <li>
+              <strong>API Gateway:</strong> A mature, battle-tested solution
+              such as Kong or Envoy, or a managed cloud provider offering (e.g.,
+              AWS API Gateway).
+            </li>
+            <li>
+              <strong>Inter-Service Communication:</strong>
+              <ul>
+                <li>
+                  <strong>gRPC / REST:</strong> For synchronous,
+                  request-response communication between services. gRPC is
+                  favored for internal communication due to its performance
+                  benefits from HTTP/2 and protocol buffers.
+                </li>
+                <li>
+                  <strong>Apache Kafka:</strong> The de facto standard for the
+                  asynchronous event bus, chosen for its high throughput,
+                  durability, and robust ecosystem.
+                </li>
+              </ul>
+            </li>
+            <li>
+              <strong>Databases:</strong>
+              <ul>
+                <li>
+                  <strong>PostgreSQL:</strong> For services requiring strong
+                  transactional consistency and ACID compliance, such as the
+                  Ledger Service and Transaction Orchestration Service.
+                </li>
+                <li>
+                  <strong>Redis / ScyllaDB:</strong> As a high-performance,
+                  in-memory data store for caching, session management, and
+                  low-latency lookups, used by the Contextual Signal Service and
+                  for idempotency key storage.
+                </li>
+              </ul>
+            </li>
+            <li>
+              <strong>Real-Time Processing:</strong>
+              <ul>
+                <li>
+                  <strong>Apache Flink:</strong> A state-of-the-art stream
+                  processing framework chosen for its true streaming
+                  architecture, low-latency processing capabilities, and
+                  excellent support for stateful computations and event-time
+                  semantics, making it ideal for real-time feature engineering.
+                </li>
+              </ul>
+            </li>
+            <li>
+              <strong>Deployment & Orchestration:</strong>
+              <ul>
+                <li>
+                  <strong>Docker:</strong> For containerizing all microservices,
+                  ensuring consistent environments from development to
+                  production.
+                </li>
+                <li>
+                  <strong>Kubernetes:</strong> The industry standard for
+                  container orchestration, used to manage deployment, scaling,
+                  and self-healing of the services (e.g., Google Kubernetes
+                  Engine (GKE), Amazon EKS, or Azure AKS).
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </section>
+
+        <section class="page" id="page-design">
+          <h2>Detailed Design and Rationale</h2>
+          <p>
+            This section provides an in-depth examination of the most critical
+            and innovative subsystems of the Context-Aware Payment Gateway. It
+            moves beyond the high-level blueprint to detail specific
+            implementation strategies, justify key technology choices, and
+            explain the design patterns used to meet the system's stringent
+            functional and non-functional requirements.
+          </p>
+
+          <h3>The Real-Time Contextual Intelligence Pipeline</h3>
+          <p>
+            The contextual intelligence pipeline is the system's core
+            innovation, enabling the shift from static fraud rules to dynamic,
+            data-driven risk assessment. Its architecture is based on a modern,
+            low-latency streaming data pipeline, a significant departure from
+            traditional, slow batch-oriented fraud analysis systems that can
+            only detect fraud hours or days after it has occurred.
+          </p>
+
+          <h4>Ingestion and Enrichment</h4>
+          <p>
+            The first stage of the pipeline involves collecting raw data from
+            the transaction and enriching it with external context to create a
+            comprehensive feature set for the risk model.
+          </p>
+          <ul>
+            <li>
+              <strong>Device Fingerprinting:</strong> A client-side JavaScript
+              library will be embedded within the merchant's checkout page. An
+              open-source library like FingerprintJS is an excellent candidate
+              for this role. When a user initiates a payment, this library will
+              execute in their browser, collecting a rich set of attributes that
+              are stable yet unique to that device. These attributes include the
+              browser version, installed plugins, system fonts, screen
+              resolution, and subtle variations in how the HTML5 canvas element
+              renders graphics. This data is combined and hashed to produce a
+              high-entropy, stable device identifier. This identifier is then
+              transmitted along with the payment request to the gateway,
+              providing a powerful signal for identifying returning users, even
+              if they have cleared their cookies.
+            </li>
+            <li>
+              <strong>IP Geolocation Enrichment:</strong> Upon receiving the
+              payment request, the Contextual Signal Service extracts the user's
+              source IP address. It then makes a real-time, synchronous API call
+              to a specialized third-party IP intelligence service, such as
+              MaxMind GeoIP or IPGeolocation.io. The response from this API
+              provides a wealth of crucial context, including:
+              <ul>
+                <li>
+                  Geographic Location: Country, region, and city associated with
+                  the IP.
+                </li>
+                <li>
+                  Network Information: The Internet Service Provider (ISP) or
+                  organization that owns the IP block.
+                </li>
+                <li>
+                  Threat Intelligence: A critical flag indicating whether the IP
+                  address is a known anonymizer, such as a public proxy, a VPN
+                  service, or a Tor exit node. The use of such services is a
+                  very strong indicator of potential fraudulent intent.
+                </li>
+              </ul>
+            </li>
+            <li>
+              <strong>Data Streaming via Apache Kafka:</strong> All raw
+              transaction events, including the payment details, the device
+              fingerprint, and the enriched IP geolocation data, are immediately
+              published as discrete events to a dedicated topic in Apache Kafka.
+              Kafka is the ideal choice for this ingestion layer due to its
+              proven ability to handle massive write throughput with extremely
+              low latency. It acts as a durable, persistent buffer, decoupling
+              the data producers (the API-facing services) from the downstream
+              data consumers (the real-time processing engine), ensuring the
+              system can absorb huge spikes in traffic without losing data.
+            </li>
+          </ul>
+
+          <h4>Real-Time Feature Engineering with Apache Flink</h4>
+          <p>
+            Once the raw and enriched data is in Kafka, it must be processed to
+            generate high-value, behavioral features that capture the dynamic
+            context of the transaction. An Apache Flink streaming application is
+            the chosen technology for this task. Flink is superior to
+            alternatives like Spark Streaming for this use case because it is a
+            true, native streaming engine that processes events one by one with
+            very low latency. Its robust support for stateful processing and
+            event-time semantics is critical for accurately calculating
+            time-windowed features in a fraud detection context.
+          </p>
+          <p>
+            The Flink job will consume the event stream from Kafka and perform
+            complex, stateful computations in real-time. It will maintain state
+            for each user, device, and merchant to calculate features such as:
+          </p>
+          <ul>
+            <li>
+              <strong>Transaction Velocity:</strong> The number of transactions
+              initiated by a user or from a device over various time windows
+              (e.g., count(transactions) from user_X over the last 5 minutes,
+              ...over the last 24 hours). A sudden spike in velocity is a
+              classic fraud pattern.
+            </li>
+            <li>
+              <strong>Amount Deviation:</strong> The difference between the
+              current transaction amount and the user's historical average
+              transaction amount (e.g., |current_txn_amount -
+              avg(user_X_txn_amount)|). A large, unexpected purchase amount is a
+              significant risk signal.
+            </li>
+            <li>
+              <strong>Location Anomaly:</strong> The geographical distance
+              between the location of the current transaction and the user's
+              last known transaction location. A transaction from a different
+              continent minutes after a domestic purchase is highly suspicious.
+            </li>
+            <li>
+              <strong>Device Novelty:</strong> A boolean flag indicating if the
+              device fingerprint has been seen before for this user account
+              (is_new_device_for_user_X). A transaction from a new device,
+              especially for a high-value purchase, increases risk.
+            </li>
+          </ul>
+          <p>
+            These dynamically calculated features, which provide a deep
+            understanding of user behavior, are then published to a new
+            "features" topic in Kafka, making them available for consumption by
+            the machine learning model.
+          </p>
+
+          <h4>ML Model Selection and Serving</h4>
+          <p>
+            The final stage of the pipeline is to use the engineered features to
+            generate a fraud score.
+          </p>
+          <p>
+            <strong>Model Choice:</strong> The primary machine learning model
+            for this system will be a Gradient Boosted Tree model, with XGBoost
+            or LightGBM being the specific implementations of choice.
+          </p>
+          <p>
+            <strong>Rationale:</strong> The selection of a model for a real-time
+            system involves a critical trade-off between predictive accuracy,
+            inference latency, and interpretability. As detailed in Table 2,
+            while Deep Neural Networks can sometimes achieve slightly higher
+            accuracy on very complex, non-linear patterns, their inference
+            latency is typically higher, and they are notoriously difficult to
+            interpret ("black boxes"). Logistic Regression is fast and
+            interpretable but often lacks the predictive power to capture
+            complex fraud patterns. Tree-based ensembles, and particularly
+            Gradient Boosting algorithms like XGBoost, offer the best balance
+            for this use case. They consistently deliver state-of-the-art
+            performance on the kind of structured, tabular data that
+            characterizes financial transactions, are highly robust to noisy
+            data, and have significantly lower inference latency than deep
+            learning models, making them ideal for a sub-200ms SLO environment.
+          </p>
+          <p>
+            <strong>Model Serving:</strong> The trained XGBoost model will be
+            deployed as a dedicated microservice. This can be achieved using a
+            high-performance Python web framework like FastAPI, which is
+            optimized for speed, or a specialized model serving engine like
+            NVIDIA Triton Inference Server for maximum throughput. This service
+            subscribes to the "features" Kafka topic, receives the feature set
+            for a given transaction, performs the model inference in
+            milliseconds, and exposes the resulting fraud score via a simple,
+            low-latency gRPC or REST API to the Transaction Orchestration
+            Service.
+          </p>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Model Type</th>
+                <th>Accuracy (Typical)</th>
+                <th>Inference Latency</th>
+                <th>Training Complexity</th>
+                <th>Interpretability</th>
+                <th>Best Use Case</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Logistic Regression</td>
+                <td>Moderate</td>
+                <td>Very Low</td>
+                <td>Low</td>
+                <td>High</td>
+                <td>Baseline models, linearly separable problems.</td>
+              </tr>
+              <tr>
+                <td>Random Forest</td>
+                <td>High</td>
+                <td>Low</td>
+                <td>Moderate</td>
+                <td>Moderate</td>
+                <td>
+                  Strong performance on tabular data, good for feature
+                  importance.
+                </td>
+              </tr>
+              <tr>
+                <td>XGBoost / LightGBM</td>
+                <td>Very High</td>
+                <td>Low</td>
+                <td>Moderate</td>
+                <td>Moderate to Low</td>
+                <td>
+                  State-of-the-art for tabular data; optimal balance of speed
+                  and accuracy for real-time systems.
+                </td>
+              </tr>
+              <tr>
+                <td>Deep Neural Network</td>
+                <td>Very High to State-of-the-Art</td>
+                <td>Moderate to High</td>
+                <td>High</td>
+                <td>Very Low</td>
+                <td>
+                  Unstructured data (images, text) or extremely complex,
+                  non-linear patterns where latency is less critical.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3>Transaction Lifecycle and Idempotency</h3>
+          <picture>
+            <source srcset="detailed_design.svg" type="image/svg+xml">
+            <img src="detailed_design.png" alt="Transaction Lifecycle and Idempotency Diagram" style="width: 100%; max-width: 1000px; display: block; margin: 20px auto; border: 1px solid #dee2e6; border-radius: 8px;">
+          </picture>
+          <p style="text-align: center; color: #666; font-style: italic; margin-top: 10px; margin-bottom: 30px;">
+            Figure 2: UML Sequence Diagram illustrating the chronological sequence of messages exchanged
+            between components during a successful payment transaction with idempotency handling.
+          </p>
+
+          <h4>Idempotency Implementation</h4>
+          <p>
+            In a distributed system, network failures can cause clients to retry
+            requests. It is absolutely critical that a payment gateway handles
+            these retries safely, ensuring that a single purchase action does
+            not result in multiple charges. This property is known as
+            idempotency. The system will implement the robust Idempotency-Key
+            pattern, which has been popularized and battle-tested by industry
+            leaders like Stripe. The mechanism works as follows:
+          </p>
+          <ul>
+            <li>
+              <strong>Key Generation:</strong> The client application (e.g., the
+              merchant's server) is responsible for generating a unique
+              Idempotency-Key for each distinct payment operation. A Version 4
+              UUID is a common choice for this key.
+            </li>
+            <li>
+              <strong>Header Transmission:</strong> This key is transmitted to
+              the gateway in an HTTP header, such as
+              <code>Idempotency-Key</code>, with every payment request.
+            </li>
+            <li>
+              <strong>First Request Processing:</strong> When the Transaction
+              Orchestration Service receives a request, it first checks a
+              high-speed cache (Redis) for the presence of the provided
+              Idempotency-Key.
+            </li>
+            <li>
+              <strong>Cache Miss:</strong> If the key is not found in the cache,
+              this is the first time this request has been seen. The service
+              immediately stores the key in Redis with a PENDING status and a
+              reasonable Time-To-Live (TTL), such as 24 hours. It then proceeds
+              with the full transaction processing workflow.
+            </li>
+            <li>
+              <strong>Response Caching:</strong> Once the transaction processing
+              is complete and a definitive result (either success or failure) is
+              obtained, the service updates the entry in Redis, replacing the
+              PENDING status with the full, final HTTP response (including
+              status code and body).
+            </li>
+            <li>
+              <strong>Subsequent (Retry) Requests:</strong> If a retry request
+              with the same Idempotency-Key arrives while the key is still in
+              the cache, the service performs a cache hit. It immediately
+              retrieves the stored final response from Redis and returns it to
+              the client without re-executing any of the payment logic. This
+              guarantees that the operation is performed exactly once, even in
+              the face of multiple client retries.
+            </li>
+          </ul>
+
+          <h3>Security Architecture and PCI DSS 4.0 Compliance</h3>
+          <p>
+            Security is not a feature to be added to the system; it is the
+            foundational principle upon which the entire architecture is built.
+            The design is driven by a security-first mindset, with every
+            decision evaluated against the stringent requirements of the Payment
+            Card Industry Data Security Standard (PCI DSS).
+          </p>
+          <p>
+            A mature approach to designing a payment system recognizes that PCI
+            DSS is not merely a checklist to be completed before launch, but a
+            powerful set of principles that should fundamentally drive
+            architectural decisions. The cost and operational burden of a PCI
+            DSS audit are directly proportional to the "scope" of the audit—that
+            is, the number of system components that store, process, or transmit
+            cardholder data. This collection of components is known as the
+            Cardholder Data Environment (CDE). In a naive microservices
+            architecture where many services handle raw card data (the Primary
+            Account Number, or PAN), the entire system could fall within the
+            CDE. This would make achieving and maintaining compliance an
+            extraordinarily complex and expensive undertaking, as every single
+            service would be subject to the full weight of PCI DSS scrutiny.
+          </p>
+          <p>
+            Therefore, a primary architectural goal is to aggressively minimize
+            the CDE scope. This is achieved by centralizing the handling of raw
+            PANs into the smallest possible footprint. The Tokenization Service
+            is designed for precisely this purpose. It is the only component
+            within the core application logic that is permitted to handle raw
+            PANs. It resides in a heavily restricted, isolated network segment
+            that constitutes the CDE. All other services—including the complex
+            Transaction Orchestration Service, the entire Fraud Detection
+            pipeline, and the Ledger Service—operate exclusively on
+            non-sensitive tokens. This architectural decision is paramount. It
+            reduces the audit surface area by orders of magnitude, allowing the
+            bulk of the development effort to proceed outside the most stringent
+            PCI compliance boundaries, and is a cornerstone of modern, secure
+            payment system design.
+          </p>
+
+          <h4>Network Segmentation and CDE Scoping</h4>
+          <p>
+            The Kubernetes cluster hosting the microservices will be configured
+            with strict network segmentation using Kubernetes Network Policies.
+            This creates logically isolated zones that enforce the principle of
+            least privilege for network traffic.
+          </p>
+          <ul>
+            <li>
+              <strong>CDE Zone:</strong> This is the most secure and restricted
+              network segment. It contains only the Tokenization Service and the
+              Payment Network Integration Service. Ingress and egress traffic
+              are strictly controlled by firewall rules and network policies,
+              allowing communication only with specific, approved endpoints
+              (e.g., the API Gateway for ingress, and external payment
+              processors for egress).
+            </li>
+            <li>
+              <strong>Application Zone:</strong> This zone contains all other
+              microservices. Critically, services in this zone are prohibited by
+              network policy from initiating any direct communication with the
+              CDE Zone. They must interact through a tightly controlled and
+              authenticated internal API gateway, ensuring a single, auditable
+              chokepoint for any data flow that ultimately requires interaction
+              with the payment networks.
+            </li>
+          </ul>
+
+          <h4>Data Protection Strategy</h4>
+          <p>
+            Multiple layers of defense are employed to protect data throughout
+            its lifecycle.
+          </p>
+          <ul>
+            <li>
+              <strong>Encryption in Transit:</strong> All communication is
+              encrypted without exception. External communication between
+              clients and the API Gateway is secured using TLS 1.3. All
+              internal, service-to-service communication within the Kubernetes
+              cluster is secured using mutual TLS (mTLS), often implemented via
+              a service mesh like Istio or Linkerd. This ensures that even if an
+              attacker were to gain access to the internal network, they could
+              not eavesdrop on inter-service traffic.
+            </li>
+            <li>
+              <strong>Encryption at Rest:</strong> All persistent data stores,
+              including PostgreSQL databases and Redis caches, will be
+              configured to use transparent data encryption (TDE), employing
+              strong cryptographic algorithms like AES-256.
+            </li>
+            <li>
+              <strong>Tokenization:</strong> As described previously, this is
+              the primary data protection mechanism. Raw PANs are never stored
+              in any system log or database post-authorization. They are
+              immediately replaced with tokens, which serve as secure references
+              for future transactions.
+            </li>
+          </ul>
+
+          <h4>Access Control and Threat Prevention</h4>
+          <ul>
+            <li>
+              <strong>Web Application Firewall (WAF):</strong> PCI DSS 4.0
+              introduced Requirement 6.4.2, which mandates that "an automated
+              technical solution is deployed that continually detects and
+              prevents web-based attacks" for public-facing web applications.
+              This requirement becomes mandatory as of March 31, 2025. To
+              comply, a managed, next-generation WAF (e.g., from providers like
+              Fastly, Cloudflare, or AWS) will be deployed at the network edge,
+              in front of the API Gateway. This WAF will provide protection
+              against common attacks such as SQL injection, Cross-Site Scripting
+              (XSS), and other threats from the OWASP Top 10.
+            </li>
+            <li>
+              <strong>Strong Access Control:</strong> Access to all system
+              components will be governed by the principle of least privilege.
+              Role-Based Access Control (RBAC) will be strictly enforced for
+              both human operators and system/application accounts. Human access
+              to the CDE will require Multi-Factor Authentication (MFA). System
+              and application accounts will have interactive logins disabled to
+              prevent misuse, and their credentials will be managed through a
+              secure vault system.
+            </li>
+          </ul>
+          <p>
+            The following table explicitly maps key architectural decisions and
+            controls to specific PCI DSS 4.0 requirements, demonstrating that
+            compliance is an integral part of the system's design.
+          </p>
+
+          <table>
+            <thead>
+              <tr>
+                <th>PCI DSS 4.0 Requirement</th>
+                <th>Architectural Component/Control</th>
+                <th>Implementation Details & Rationale</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Req 3.5: Protect stored account data.</td>
+                <td>Tokenization Service</td>
+                <td>
+                  PAN is replaced with a non-sensitive token. Raw PAN is never
+                  stored post-authorization, minimizing CDE scope and risk.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  Req 4.2.1: Protect cardholder data with strong cryptography
+                  during transmission.
+                </td>
+                <td>TLS 1.3 & Mutual TLS (mTLS)</td>
+                <td>
+                  All external traffic is encrypted with TLS 1.3. A service mesh
+                  enforces mTLS for all internal service-to-service
+                  communication, ensuring end-to-end encryption.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  Req 6.4.2: Automated technical solution to detect and prevent
+                  web-based attacks.
+                </td>
+                <td>Next-Generation Web Application Firewall (WAF)</td>
+                <td>
+                  A managed WAF is deployed at the network edge in front of the
+                  API Gateway to meet this mandatory requirement and protect
+                  against OWASP Top 10 threats.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  Req 1.2.5: Network segmentation is used to isolate the CDE.
+                </td>
+                <td>Kubernetes Network Policies & VPC Subnetting</td>
+                <td>
+                  The CDE (containing Tokenization and Integration services) is
+                  deployed in a separate, isolated network segment with strict
+                  ingress/egress firewall rules, preventing unauthorized access
+                  from the main application zone.
+                </td>
+              </tr>
+              <tr>
+                <td>Req 8.4.2: MFA for all non-console access into the CDE.</td>
+                <td>Identity and Access Management (IAM) with MFA</td>
+                <td>
+                  All administrative access to the CDE zone requires
+                  authentication with at least two factors, significantly
+                  strengthening access control.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  Req 8.6.3: System/application accounts cannot be used for
+                  interactive login.
+                </td>
+                <td>Service Account Configuration</td>
+                <td>
+                  Kubernetes service accounts and other system principals are
+                  configured to be non-interactive. Credentials are
+                  automatically rotated and managed by a secrets management
+                  system (e.g., HashiCorp Vault).
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="page" id="page-scale">
+          <h2>Scalability and Reliability Patterns</h2>
+          <p>
+            The architecture incorporates several design patterns to meet the
+            stringent NFRs for availability (99.999%) and throughput (10,000
+            TPS), drawing inspiration from the proven, battle-tested
+            architectures of industry leaders like PayPal and Adyen.
+          </p>
+          <ul>
+            <li>
+              <strong>Horizontal Scaling:</strong> All microservices are
+              designed to be stateless wherever possible. State required for
+              processing a request is passed in the request itself or retrieved
+              from an external data store (like Redis or PostgreSQL). This
+              stateless nature allows the system to scale horizontally by simply
+              adding more container replicas. Kubernetes' Horizontal Pod
+              Autoscaler (HPA) will be configured to automatically scale the
+              number of replicas for each service up or down based on real-time
+              metrics like CPU and memory utilization.
+            </li>
+            <li>
+              <strong>Database Scalability:</strong> A single database instance
+              would quickly become a bottleneck. The architecture plans for
+              database scalability from the outset:
+              <ul>
+                <li>
+                  <strong>Read Replicas:</strong> For read-heavy workloads,
+                  multiple read replicas of the PostgreSQL database can be
+                  deployed to distribute the read load.
+                </li>
+                <li>
+                  <strong>Database Sharding:</strong> For write-heavy services
+                  like the Ledger Service, a database sharding strategy will be
+                  employed. Data will be partitioned across multiple independent
+                  database instances based on a shard key (e.g., merchant_id or
+                  user_id), allowing write throughput to scale linearly with the
+                  number of shards.
+                </li>
+              </ul>
+            </li>
+            <li>
+              <strong>Resilience and Fault Tolerance:</strong> The system is
+              designed to be resilient to failures at every level.
+              <ul>
+                <li>
+                  <strong>Health Checks:</strong> Each microservice will expose
+                  a <code>/health</code> endpoint that Kubernetes will
+                  periodically probe. If a service instance becomes
+                  unresponsive, Kubernetes will automatically terminate it and
+                  spin up a new, healthy replacement.
+                </li>
+                <li>
+                  <strong>Circuit Breakers:</strong> For synchronous calls to
+                  external systems (like the IP Geolocation API) or non-critical
+                  internal services, a circuit breaker pattern will be
+                  implemented (e.g., using a library like Resilience4j). If a
+                  downstream service starts to fail or exhibit high latency, the
+                  circuit breaker will "trip" and fail fast, preventing the
+                  calling service from waiting and consuming resources. This
+                  isolates the failure and prevents a single failing component
+                  from causing a cascading failure across the entire system.
+                </li>
+                <li>
+                  <strong>Multi-AZ Redundancy:</strong> The entire system will
+                  be deployed across at least three separate Availability Zones
+                  (AZs) within a cloud region. An AZ is a distinct data center
+                  with independent power, cooling, and networking. This
+                  configuration ensures that the system can tolerate the
+                  complete failure of an entire data center without experiencing
+                  downtime.
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </section>
+
+        <section class="page" id="page-api">
+          <h2>API Design and Contracts</h2>
+          <p>
+            The gateway will expose a clean, well-documented, and
+            developer-friendly RESTful API. The design philosophy follows that
+            of Stripe, which prioritizes providing flexible and intuitive
+            building blocks for developers. The API contract will be formally
+            defined using the OpenAPI 3.0 specification, which enables
+            auto-generation of client SDKs, documentation, and testing suites.
+          </p>
+          <p>The primary endpoint for creating a payment will be:</p>
+          <pre><code>POST /v1/charges</code></pre>
+
+          <p>
+            A sample request body would look like this, demonstrating the use of
+            a tokenized source instead of raw card details:
+          </p>
+          <pre><code>{
+  "amount": 2000,
+  "currency": "usd",
+  "source": "tok_1Lq3hZ2eZvKYlo2C...",
+  "description": "Charge for jenny.rosen@example.com",
+  "metadata": {
+    "order_id": "6735"
+  }
+}</code></pre>
+
+          <p>
+            The request must also include the
+            <code>Idempotency-Key</code> header:
+          </p>
+          <pre><code>Idempotency-Key: 2e15a623-23d4-4a25-832f-2374a243202f</code></pre>
+
+          <p>
+            A successful response would provide a clear status and a unique
+            transaction identifier for future reference:
+          </p>
+          <pre><code>{
+  "id": "ch_3Lq3hY2eZvKYlo2C...",
+  "object": "charge",
+  "amount": 2000,
+  "status": "succeeded",
+  "currency": "usd",
+  "description": "Charge for jenny.rosen@example.com",
+  "created": 1665070364
+}</code></pre>
+          <p>
+            This clean, predictable API design reduces the integration burden on
+            merchants and is a key factor in the usability and adoption of the
+            payment gateway.
+          </p>
+        </section>
+
+        <section class="page" id="page-con">
+          <h2>Conclusion</h2>
+          <p>
+            The proposed system design for the Context-Aware Payment Gateway
+            presents a robust, scalable, and secure architectural blueprint that
+            meets and exceeds the requirements outlined in the initial project
+            proposal. By adopting a modern, event-driven microservices
+            architecture, the design ensures modularity, resilience, and the
+            ability to scale components independently to handle high transaction
+            volumes.
+          </p>
+          <p>
+            The core innovation—the real-time contextual intelligence
+            pipeline—is architected using state-of-the-art stream processing
+            technologies like Apache Kafka and Apache Flink, enabling the system
+            to move beyond static fraud rules to a dynamic, ML-driven risk
+            assessment model. The selection of a Gradient Boosted Tree model
+            like XGBoost represents a pragmatic, data-driven choice that
+            optimally balances predictive accuracy with the stringent
+            low-latency demands of a real-time payment system.
+          </p>
+          <p>
+            Crucially, security and compliance are not treated as peripheral
+            concerns but as primary architectural drivers. The explicit design
+            to minimize the PCI DSS CDE scope through tokenization, coupled with
+            rigorous network segmentation, end-to-end encryption, and adherence
+            to new PCI DSS 4.0 mandates like the deployment of a WAF,
+            establishes a formidable security posture.
+          </p>
+          <p>
+            Finally, the incorporation of proven reliability patterns such as
+            idempotency, circuit breakers, and multi-AZ redundancy ensures that
+            the system is not only powerful but also fault-tolerant and highly
+            available. This comprehensive design provides a solid foundation for
+            building a next-generation payment gateway that is intelligent,
+            secure, and capable of delivering a superior user experience without
+            compromising on safety.
+          </p>
+        </section>
+      </div>
+    </div>
+  </body>
+</html>
